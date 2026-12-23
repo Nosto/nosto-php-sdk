@@ -38,6 +38,7 @@ namespace Nosto\Test\Unit\Helper;
 
 use Codeception\Test\Unit;
 use Nosto\Helper\OAuthHelper;
+use Nosto\PkceOAuth;
 use Nosto\Test\Support\MockOAuth;
 
 class OAuthHelperTest extends Unit
@@ -60,5 +61,30 @@ class OAuthHelperTest extends Unit
         $this->assertEquals('code', $params['response_type']);
         $this->assertEquals('sso products', $params['scope']);
         $this->assertEquals('en', $params['lang']);
+    }
+
+    /**
+     * Tests that PKCE authorization metadata includes the S256 challenge and state.
+     */
+    public function testPkceHelperFormatting()
+    {
+        $meta = new PkceOAuth();
+        $meta->setClientId('client-id');
+        $meta->setClientSecret('client-secret');
+        $meta->setRedirectUrl('http://my.shop.com/nosto/oauth');
+        $meta->setScopes(['sso', 'products']);
+        $meta->setLanguageIsoCode('en');
+        $meta->setCodeVerifier('dBjftJeZ4CVP-mB92K27uhbUJUHmewm7SLKcgRk3kYA');
+        $meta->setState('transaction-state');
+
+        $url = parse_url(OAuthHelper::getAuthorizationUrl($meta));
+        parse_str($url['query'], $params);
+
+        $this->assertEquals('S256', $params['code_challenge_method']);
+        $this->assertEquals('transaction-state', $params['state']);
+        $this->assertEquals(
+            'Ype61mSc2FqaN8mk1LcQvRN2lsVpsAc4urLvC4_E9AY',
+            $params['code_challenge']
+        );
     }
 }
