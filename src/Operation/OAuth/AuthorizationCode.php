@@ -41,6 +41,7 @@ use Nosto\NostoException;
 use Nosto\Model\NostoOAuthToken;
 use Nosto\Request\Http\HttpRequest;
 use Nosto\Types\OAuthInterface;
+use Nosto\Types\PkceOAuthInterface;
 use Nosto\Operation\AbstractOperation;
 use Nosto\Result\Api\JsonResultHandler;
 
@@ -52,6 +53,8 @@ class AuthorizationCode extends AbstractOperation
 {
     // phpcs:ignore Generic.Files.LineLength.TooLong
     const PATH_TOKEN = '/token?code={cod}&client_id={cid}&client_secret={sec}&redirect_uri={uri}&grant_type=authorization_code';
+    // phpcs:ignore Generic.Files.LineLength.TooLong
+    const PATH_TOKEN_PKCE = self::PATH_TOKEN . '&code_verifier={ver}';
 
     /**
      * @var string the client id the identify this application to the oauth2 server.
@@ -78,6 +81,9 @@ class AuthorizationCode extends AbstractOperation
      */
     private $scopes;
 
+    /** @var string|null */
+    private $codeVerifier;
+
     /**
      * @param OAuthInterface $metaData
      */
@@ -88,6 +94,9 @@ class AuthorizationCode extends AbstractOperation
         $this->clientSecret = $metaData->getClientSecret();
         $this->redirectUrl = $metaData->getRedirectUrl();
         $this->languageIsoCode = $metaData->getLanguageIsoCode();
+        if ($metaData instanceof PkceOAuthInterface) {
+            $this->codeVerifier = $metaData->getCodeVerifier();
+        }
     }
 
     /**
@@ -104,15 +113,19 @@ class AuthorizationCode extends AbstractOperation
         }
 
         $request = $this->initRequest(null, null, null, false);
-        $request->setUrl(Nosto::getOAuthBaseUrl() . self::PATH_TOKEN);
-        $request->setReplaceParams(
-            [
-                '{cid}' => $this->clientId,
-                '{sec}' => $this->clientSecret,
-                '{uri}' => $this->redirectUrl,
-                '{cod}' => $code
-            ]
-        );
+        $replaceParams = [
+            '{cid}' => $this->clientId,
+            '{sec}' => $this->clientSecret,
+            '{uri}' => $this->redirectUrl,
+            '{cod}' => $code
+        ];
+        $path = self::PATH_TOKEN;
+        if ($this->codeVerifier !== null) {
+            $path = self::PATH_TOKEN_PKCE;
+            $replaceParams['{ver}'] = $this->codeVerifier;
+        }
+        $request->setUrl(Nosto::getOAuthBaseUrl() . $path);
+        $request->setReplaceParams($replaceParams);
         $response = $request->get();
         $result = $request->getResultHandler()->parse($response);
 

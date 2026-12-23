@@ -39,6 +39,7 @@ namespace Nosto\Helper;
 use Nosto\Nosto;
 use Nosto\Request\Http\HttpRequest;
 use Nosto\Types\OAuthInterface;
+use Nosto\Types\PkceOAuthInterface;
 
 /**
  * OAuth helper class for working with common OAuth related functionality
@@ -47,6 +48,7 @@ class OAuthHelper extends AbstractHelper
 {
 
     const PATH_AUTH = '?client_id={cid}&redirect_uri={uri}&response_type=code&scope={sco}&lang={iso}';
+    const PATH_AUTH_PKCE = self::PATH_AUTH . '&code_challenge={cha}&code_challenge_method=S256&state={sta}';
 
     /**
      * Returns the authorize url to the oauth2 server.
@@ -58,6 +60,20 @@ class OAuthHelper extends AbstractHelper
     {
         $oauthBaseUrl = Nosto::getOAuthBaseUrl();
 
+        if ($params instanceof PkceOAuthInterface) {
+            return HttpRequest::buildUri(
+                $oauthBaseUrl . self::PATH_AUTH_PKCE,
+                [
+                    '{cid}' => $params->getClientId(),
+                    '{uri}' => $params->getRedirectUrl(),
+                    '{sco}' => implode(' ', $params->getScopes()),
+                    '{iso}' => strtolower($params->getLanguageIsoCode()),
+                    '{cha}' => self::getCodeChallenge($params->getCodeVerifier()),
+                    '{sta}' => $params->getState(),
+                ]
+            );
+        }
+
         return HttpRequest::buildUri(
             $oauthBaseUrl . self::PATH_AUTH,
             [
@@ -66,6 +82,18 @@ class OAuthHelper extends AbstractHelper
                 '{sco}' => implode(' ', $params->getScopes()),
                 '{iso}' => strtolower($params->getLanguageIsoCode()),
             ]
+        );
+    }
+
+    /**
+     * @param string $codeVerifier
+     * @return string
+     */
+    private static function getCodeChallenge($codeVerifier)
+    {
+        return rtrim(
+            strtr(base64_encode(hash('sha256', $codeVerifier, true)), '+/', '-_'),
+            '='
         );
     }
 }
