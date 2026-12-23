@@ -314,50 +314,12 @@ Then run the tests:
     vendor/bin/codecept run
 ```
 
-### Testing new added operation
+### Testing API operations
 
-The SDK unit test uses the apiary as the stub server. The apiary pulls the api-blueprint.md from master branch and builds fake api endpoints based on it.
-A way to test new added operation before merging it to master is using Drakov API Bleuprint Mock Server (https://github.com/Aconex/drakov) running on Node.
-
-First cd into the root directory.
-
-Then install Codeception via composer:
-
-```bash
-    php composer.phar install
-```
-
-After that you can install the drakov server via npm:
-
-```bash
-    npm install -g drakov
-```
-
-Update the endpoints in the tests/.env file: 
-
-```bash
-    NOSTO_API_BASE_URL=localhost:3000
-    NOSTO_OAUTH_BASE_URL=localhost:3000/oauth
-    NOSTO_WEB_HOOK_BASE_URL=http://localhost:3000
-```
-
-Then start the drakov mock server with the API blueprint:
-
-```bash
-    drakov -f tests/api-blueprint.md
-```
-
-Then in another window run the tests:
-
-```bash
-    vendor/bin/codecept run
-```
-
-You can pass debugMode flag to the drakov server for debugging purposes:
-
-```bash
-    drakov -f tests/api-blueprint.md --debugMode
-```
+The test bootstrap starts a local PHP mock server automatically. It provides the
+small set of API responses exercised by the test suite, so no external API
+service or Node dependency is required. Add a response to
+`tests/mock-server/router.php` when adding an operation that makes a request.
 
 ### Running phpcs
 

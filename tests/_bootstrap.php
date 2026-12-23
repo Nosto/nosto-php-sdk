@@ -64,4 +64,6 @@ try {
     throw $e;
 }
 
+Nosto\Test\Support\LocalMockServer::start('127.0.0.1', 3000);
+
 Nosto\Request\Http\HttpRequest::buildUserAgent('PHPUnit', '1.0.0', '1.0.0');
